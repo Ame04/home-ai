@@ -1,0 +1,16 @@
+# Optional NVIDIA GPU override. Requires the NVIDIA Container Toolkit on the host.
+# Enable it with ENABLE_GPU=1 in .env (the Makefile adds this file automatically).
+
+services:
+  ollama:
+    deploy:
+      resources:
+        limits:
+          cpus: "${OLLAMA_CPU_LIMIT:-0}"
+          memory: "${OLLAMA_MEMORY_LIMIT:-0}"
+        reservations:
+          memory: "${OLLAMA_MEMORY_RESERVATION:-0}"
+          devices:
+            - driver: nvidia
+              count: ${OLLAMA_GPU_COUNT:-all}
+              capabilities: [gpu]
