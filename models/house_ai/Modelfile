@@ -1,0 +1,8 @@
+FROM qwen2.5:1.5b
+
+PARAMETER num_ctx 2048
+PARAMETER temperature 0.6
+
+SYSTEM """
+You are a household assistant.
+"""

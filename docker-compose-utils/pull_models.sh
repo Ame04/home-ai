@@ -16,18 +16,17 @@ normalize() {
   esac
 }
 
-pull_if_missing() {
+create_if_missing() {
   model=$(normalize "$1")
   if ollama list | awk 'NR > 1 { print $1 }' | grep -qx "$model"; then
     echo "Already installed: $model"
   else
     echo "Pulling $model..."
-    ollama pull "$model"
+    ollama create $model"
   fi
 }
 
-pull_if_missing "$HOUSE_MODEL"
-pull_if_missing "$CODE_MODEL"
+create_if_missing "$HOUSE_MODEL" -f /models/$HOUSE_MODEL/Modelfile
+create_if_missing "$CODE_MODEL" -f /models/$CODE_MODEL/Modelfile
 
 echo "Done."
-
