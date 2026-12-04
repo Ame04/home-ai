@@ -13,10 +13,13 @@ import sys
 
 
 PROJECT_ROOT = pathlib.Path(__file__).parent.parent.resolve()
+SCRIPTS_ROOT = PROJECT_ROOT / pathlib.Path("scripts")
 LOGGER = logging.getLogger(__name__)
 NULL_REDIRECT = ">/dev/null 2>&1"
 REQUIRED_COMMANDS = ["docker", "mkdir", "cp"]
 REQUIRED_FOLDER = ["data/ollama", "data/open-webui", "backups"]
+REQUIRED_FILES = ["Makefile", "docker-compose.yaml"]
+REQUIRED_SCRIPTS = ["setup", "backup.sh", "restore.sh"]
 
 
 def check_command(cmd_list: list, err_msg: str):
@@ -30,10 +33,13 @@ def check_command(cmd_list: list, err_msg: str):
         capture_output=True,
         shell=True,
         check=False,
+        text=True,
     )
     if res.returncode != 0:
         LOGGER.error(err_msg)
         sys.exit()
+    else:
+        return res.stdout
 
 
 def main():
@@ -84,8 +90,73 @@ def main():
 
     # Required project files
     LOGGER.info("[5/6] Checking project files and script permissions...")
+    for req_file in REQUIRED_FILES:
+        path = PROJECT_ROOT / pathlib.Path(req_file)
+        if not path.exists():
+            LOGGER.error(f"Missing {path} file")
+            sys.exit()
 
+    for script in REQUIRED_SCRIPTS:
+        path = SCRIPTS_ROOT / pathlib.Path(script)
+        if not path.exits():
+            LOGGER.error(f"Missing {script} script")
+            sys.exit()
+        if not os.access(path, os.X_OK):
+            LOGGER.error(f"{script} script is not executable")
+            sys.exit()
     LOGGER.info("OK")
+
+    # NVIDIA driver check
+    LOGGER.info("[6/6] Checking NVIDIA GPU support...")
+    if os.getenv("ENABLE_GPU", "0") == "1":
+        gpu_yaml_file = PROJECT_ROOT / pathlib.Path("docker-compose.gpu.yaml")
+        if not gpu_yaml_file.exists():
+            LOGGER.error(f"Missing {gpu_yaml_file.name}")
+            sys.exit()
+
+        check_command(
+            ["command -v", "nvidia-smi"],
+            err_msg=(
+                "A working NVIDIA driver and GPU are required on the host.\n"
+                "Install the driver for your distribution and confirm that nvidia-smi works.\n"
+                "See https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/\n"
+            ),
+        )
+
+        docker_host = os.get("DOCKER_HOST")
+        if os.getenv("DOCKER_HOST") is None:
+            docker_host = check_command(
+                ["docker context inspect --format '{{.Endpoints.docker.Host}}'"],
+                err_msg="Could not determine the docker endpoint",
+            )
+        if docker_host in ("unix:///var/run/docker.sock", "unix:///run/docker.sock"):
+            LOGGER.error(
+                f"GPU setup supports only the local standard Docker deamon, not {docker_host}\n"
+                "Configure remote or rootless Docker manually using NVIDIA's documentation."
+            )
+            sys.exit()
+        security_options = check_command(
+            ["docker info --format '{{range .SecurityOptions}}{{println .}}{{end}}'"],
+            err_msg="Could not inspect Docker secrity options",
+        )
+        if "name=rootless" in security_options:
+            LOGGER.error("Automatic GPU setup does not support rootless Docker.")
+        runtimes = check_command(
+            [
+                "docker info --format '{{range $name, $_ := .Runtimes}}{{println $name}}{{end}}'"
+            ],
+            err_msg="Could not inspect Docker runtimes.",
+        )
+        check_command(
+            ["command -v nvidia-ctk"],
+            err_msg=(
+                "NVIDIA toolkit is missing"
+                "See https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html"
+            ),
+        )
+        if not "nvidia" in runtimes:
+            LOGGER.error("NVIDIA docker runtime is missing, please install it")
+            sys.exit()
 
 
 if __name__ == "__main__":
