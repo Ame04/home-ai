@@ -11,9 +11,8 @@ import shutil
 import subprocess
 import sys
 
+from common import PROJECT_ROOT, SCRIPTS_ROOT
 
-PROJECT_ROOT = pathlib.Path(__file__).parent.parent.resolve()
-SCRIPTS_ROOT = PROJECT_ROOT / pathlib.Path("scripts")
 LOGGER = logging.getLogger(__name__)
 NULL_REDIRECT = ">/dev/null 2>&1"
 REQUIRED_COMMANDS = ["docker", "mkdir", "cp"]
