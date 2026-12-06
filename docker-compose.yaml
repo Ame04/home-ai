@@ -23,13 +23,13 @@ services:
     image: ollama/ollama:0.40.18
     container_name: ollama-init
     restart: "no"
-    entrypoint: ["/bin/sh", "/usr/local/bin/pull_models.sh"]
+    entrypoint: ["/bin/bash", "/usr/local/bin/pull_models.sh"]
     environment:
       - OLLAMA_HOST=http://ollama:11434
       - HOUSE_MODEL=${HOUSE_MODEL}
       - CODE_MODEL=${CODE_MODEL}
     volumes:
-      - ./scripts/pull_models.sh:/usr/local/bin/pull_models.sh:ro
+      - ./docker-compose-utils/pull_models.sh:/usr/local/bin/pull_models.sh:ro
       - ./models/:/models
       - ./data/ollama:/root/.ollama
     networks:

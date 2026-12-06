@@ -22,7 +22,7 @@ create_if_missing() {
     echo "Already installed: $model"
   else
     echo "Pulling $model..."
-    ollama create $model"
+    ollama create "$model"
   fi
 }
 
