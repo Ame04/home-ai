@@ -14,11 +14,11 @@ import sys
 from common import PROJECT_ROOT, SCRIPTS_ROOT
 
 LOGGER = logging.getLogger(__name__)
-NULL_REDIRECT = ">/dev/null 2>&1"
+NULL_REDIRECT = [">/dev/null 2>&1"]
 REQUIRED_COMMANDS = ["docker", "mkdir", "cp"]
 REQUIRED_FOLDER = ["data/ollama", "data/open-webui", "backups"]
 REQUIRED_FILES = ["Makefile", "docker-compose.yaml"]
-REQUIRED_SCRIPTS = ["setup", "backup.sh", "restore.sh"]
+REQUIRED_SCRIPTS = ["setup.py", "backup.py", "restore.py"]
 
 
 def check_command(cmd_list: list, err_msg: str):
@@ -27,8 +27,9 @@ def check_command(cmd_list: list, err_msg: str):
         - cmd_list: the command to check, each command and args are elements of a list
         - err_msg: the error message to log if error at exec
     """
+    cmd_list.extend(NULL_REDIRECT)
     res = subprocess.run(
-        cmd_list.extend(NULL_REDIRECT),
+        cmd_list,
         capture_output=True,
         shell=True,
         check=False,
@@ -44,8 +45,11 @@ def check_command(cmd_list: list, err_msg: str):
 def main():
     """The main part of this script"""
     # Required commands
+    log_path = PROJECT_ROOT / pathlib.Path("setup.log")
+    if log_path.exists():
+        log_path.unlink()
     print("For info about the script output please have a look at the log file")
-    logging.basicConfig(filename="setup.log", level=logging.INFO)
+    logging.basicConfig(filename=log_path, level=logging.INFO)
     LOGGER.info("[1/6] Checking required commands...")
 
     for cmd in REQUIRED_COMMANDS:
@@ -97,7 +101,7 @@ def main():
 
     for script in REQUIRED_SCRIPTS:
         path = SCRIPTS_ROOT / pathlib.Path(script)
-        if not path.exits():
+        if not path.exists():
             LOGGER.error(f"Missing {script} script")
             sys.exit()
         if not os.access(path, os.X_OK):
