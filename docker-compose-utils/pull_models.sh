@@ -22,11 +22,11 @@ create_if_missing() {
     echo "Already installed: $model"
   else
     echo "Pulling $model..."
-    ollama create "$model"
+    ollama create "$model" $2
   fi
 }
 
-create_if_missing "$HOUSE_MODEL" -f /models/$HOUSE_MODEL/Modelfile
-create_if_missing "$CODE_MODEL" -f /models/$CODE_MODEL/Modelfile
+create_if_missing "$HOUSE_MODEL" "-f /models/$HOUSE_MODEL/Modelfile"
+create_if_missing "$CODE_MODEL" "-f /models/$CODE_MODEL/Modelfile"
 
 echo "Done."
