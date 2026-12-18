@@ -36,7 +36,7 @@ pull-models: ## Pull HOUSE_MODEL and CODE_MODEL (installed models are skipped)
 	$(DC) run --rm ollama-init
 
 backup: ## Archive Open WebUI data into backups/
-	./scripts/backup.sh
+	uv run ./scripts/backup.py
 
 restore: ## Restore Open WebUI data: make restore FILE=backups/<archive>
-	./scripts/restore.sh "$(FILE)"
+	uv ./scripts/restore.py "$(FILE)"
