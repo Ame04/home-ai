@@ -45,11 +45,8 @@ def check_command(cmd_list: list, err_msg: str):
 def main():
     """The main part of this script"""
     # Required commands
-    log_path = PROJECT_ROOT / pathlib.Path("setup.log")
-    if log_path.exists():
-        log_path.unlink()
     print("For info about the script output please have a look at the log file")
-    logging.basicConfig(filename=log_path, level=logging.INFO)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     LOGGER.info("[1/6] Checking required commands...")
 
     for cmd in REQUIRED_COMMANDS:

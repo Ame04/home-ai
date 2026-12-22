@@ -6,19 +6,20 @@ Open WebUI is stopped during the copy so the SQLite database is consistent.
 Ollama models are not included; they can be downloaded again.
 """
 
+import argparse
 import datetime as dt
 import logging
 import pathlib
 import subprocess
 import sys
 
-from common import BACKUP_ROOT, ARCHIVE_PATERN, DATA_ROOT
+from common import ARCHIVE_PATERN, BACKUP_ROOT, DATA_ROOT
 
 LOGGER = logging.getLogger(__name__)
 DC = "sudo docker compose"
 
 
-def main():
+def main(args: argparse.Namespace):
     """
     The main part of the program
     """
@@ -53,7 +54,10 @@ def main():
     elif result.returncode != 0:
         LOGGER.error(rf"Failed to read the status : {result.stderr}")
         sys.exit()
-    archive_name = ARCHIVE_PATERN.format(stamp=dt.date.today().isoformat())
+    if args.output is not None:
+        archive_name = args.output
+    else:
+        archive_name = ARCHIVE_PATERN.format(stamp=dt.date.today().isoformat())
     archive_path = BACKUP_ROOT / pathlib.Path(archive_name)
     LOGGER.info(f"Writting {archive_path}...")
     result = subprocess.run(
@@ -88,6 +92,17 @@ def main():
             LOGGER.error(rf"Failed to restart container : {result.stderr}")
 
 
+def get_parser():
+    """
+    returns the parser
+    """
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-o", "--output", dest="output", help="Archive name")
+    return parser
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    main()
+    parser = get_parser()
+    args = parser.parse_args()
+    main(args=args)
